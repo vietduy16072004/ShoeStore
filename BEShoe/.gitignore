@@ -1,0 +1,26 @@
+# Backend secrets and local configuration
+BEShoe/appsettings.json
+BEShoe/appsettings.*.json
+!BEShoe/appsettings.Example.json
+!BEShoe/appsettings.example.json
+
+BEShoe/secrets.json
+BEShoe/*.pfx
+BEShoe/*.p12
+BEShoe/*.pem
+BEShoe/*.key
+
+# Local output
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+*.user
+*.suo
+
+# Local database files and backups
+**/*.mdf
+**/*.ldf
+**/*.bak
+**/*.db
+**/*.sqlite
