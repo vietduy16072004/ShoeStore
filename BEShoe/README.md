@@ -47,10 +47,16 @@ BEShoe/
 |   |-- Program.cs              Application composition and HTTP pipeline
 |   `-- appsettings.Example.json
 `-- Tests/
-    |-- BEShoe.UnitTests/
-    |-- BEShoe.IntegrationTests/
-    `-- README.md
+    |-- BEShoe.UnitTests/        Isolated validation and business-rule tests
+    |-- BEShoe.IntegrationTests/ EF Core and service integration tests
+    `-- README.md                Test architecture and execution guide
 ```
+
+Detailed backend documentation:
+
+- [Automated testing strategy and test inventory](./Tests/README.md)
+- [Frontend architecture and integration guide](../FEShoe/README.md)
+- [Repository overview and local setup](../README.md)
 
 ## Layer Responsibilities
 
@@ -300,27 +306,47 @@ Only one API process can own port `7108`. If Visual Studio reports `Failed to bi
 
 ## Tests
 
-Run all backend tests:
+The solution contains two xUnit test projects with different scopes:
+
+| Project | Scope | Infrastructure |
+|---|---|---|
+| `BEShoe.UnitTests` | DTO validation, authorization, pricing, vouchers, account activation, temporary passwords, cart availability, and product-detail constraints | Isolated test doubles plus SQLite in-memory only when EF-backed behavior is required |
+| `BEShoe.IntegrationTests` | Cart persistence, checkout transactions, VNPay success/cancellation, guest Buy Now, and shipment ownership | A fresh SQLite in-memory relational database for each test |
+
+The current verified baseline contains 29 unit test cases and 12 integration test cases. Parameterized xUnit theories may cause the executed case count to be higher than the number of test methods.
+
+The suite never uses the development SQL Server database and never calls live Google, GHN, VNPay, Gemini, or SMTP services. External effects are replaced with deterministic fakes or mocks.
+
+Run the complete backend test suite:
 
 ```powershell
 dotnet test .\BEShoe.sln
 ```
 
-Coverage includes:
+Run a specific project:
 
-- phone and Gmail-address validation
-- cart add/merge and stock rules
-- empty/out-of-stock checkout and rollback
-- COD, guest Buy Now, VNPay success, and VNPay cancellation
-- voucher assignment, limits, maximum discount, and validation
-- product-detail quantity/delete constraints
-- temporary-password email and rollback
-- user deactivate/reactivate/login behavior
-- permission attribute allow/forbid behavior
-- shipment ownership
-- price and discount calculation
+```powershell
+dotnet test .\Tests\BEShoe.UnitTests\BEShoe.UnitTests.csproj
+dotnet test .\Tests\BEShoe.IntegrationTests\BEShoe.IntegrationTests.csproj
+```
 
-See [Tests/README.md](./Tests/README.md) for test-project details.
+Behavioral coverage includes:
+
+- phone-number and Gmail-address validation
+- Admin bypass, assigned permission access, and forbidden permission access
+- active-event pricing and exclusion of invalid discount periods
+- voucher assignment, percentage limits, and maximum discount caps
+- cart creation, quantity merging, stock limits, and unavailable-line handling
+- empty/out-of-stock checkout rejection and transaction rollback
+- authenticated COD checkout and anonymous Buy Now
+- VNPay cancellation without orders or inventory changes
+- successful VNPay order creation and inventory updates
+- temporary-password email delivery and password rollback when email fails
+- user deactivation, login rejection, and reactivation
+- product-detail negative quantity and cart-reference delete constraints
+- customer shipment ownership and cross-account access rejection
+
+See [Tests/README.md](./Tests/README.md) for the complete file-by-file inventory, isolation model, commands, and conventions for adding tests.
 
 ## Static Files
 

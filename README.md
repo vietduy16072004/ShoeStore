@@ -24,7 +24,10 @@ The repository contains an ASP.NET Core Web API backend (`BEShoe`), a React sing
 source code/
 |-- BEShoe/                  ASP.NET Core Web API solution and tests
 |   |-- BEShoe/              Main API project
-|   `-- Tests/               Unit and integration tests
+|   `-- Tests/               Automated backend test suite
+|       |-- BEShoe.UnitTests/          Isolated business-rule tests
+|       |-- BEShoe.IntegrationTests/   EF Core and service integration tests
+|       `-- README.md                  Test strategy and execution guide
 |-- FEShoe/                  React and Vite frontend
 |-- Images/                  Project screenshots used by this documentation
 |-- .gitignore               Repository-wide generated-file and secret rules
@@ -34,6 +37,7 @@ source code/
 Detailed documentation:
 
 - [Backend architecture and API guide](./BEShoe/README.md)
+- [Backend automated testing guide](./BEShoe/Tests/README.md)
 - [Frontend architecture and UI guide](./FEShoe/README.md)
 - [Screenshot gallery](./Images/README.md)
 
@@ -120,43 +124,14 @@ The backend currently follows a layered monolith structure: controllers expose H
 6. Requests for a staff member disable the bot and notify the admin group.
 7. Staff can review the history, join the same SignalR room, and reply in real time.
 
-## Screenshots
+## Visual Preview
 
-### Customer storefront
+| Customer Storefront | Checkout Experience | Administration Dashboard |
+|:---:|:---:|:---:|
+| <img src="./Images/HomePage_1.png" alt="Customer storefront with campaign and product filters" width="420" /> | <img src="./Images/CheckoutPage.png" alt="Customer checkout with delivery and payment information" width="420" /> | <img src="./Images/AdminPage.png" alt="Permission-aware administration dashboard" width="420" /> |
+| Browse campaigns and filter the product catalog. | Complete delivery, voucher, shipping, and payment details. | Monitor store operations through role-aware administration. |
 
-![Homepage discount event and filters](./Images/HomePage_1.png)
-
-The homepage places the active campaign banner above the catalog and provides product search and filtering.
-
-![Homepage product cards](./Images/HomePage_2.png)
-
-Product cards expose pricing, active discounts, quick purchase, cart actions, and product-detail navigation.
-
-### Checkout and customer account
-
-![Shopping cart](./Images/CartPage.png)
-
-The cart separates purchasable and unavailable inventory and calculates the checkout subtotal from eligible lines.
-
-![Checkout](./Images/CheckoutPage.png)
-
-Checkout collects delivery details, resolves GHN locations and fees, applies vouchers, and supports COD or VNPay.
-
-### Administration and support
-
-![Administration dashboard](./Images/AdminPage.png)
-
-The dashboard summarizes operational data and exposes only the navigation authorized by the signed-in user's permissions.
-
-![Customer AI chat](./Images/ChatBotAI.png)
-
-The customer chat widget combines persistent history, AI assistance, rich product/event cards, and real-time escalation.
-
-![Staff real-time chat](./Images/ChatRealtime.png)
-
-Staff can inspect customer sessions and continue an escalated conversation in real time.
-
-See [Images/README.md](./Images/README.md) for the complete gallery.
+[View the full visual walkthrough.](./Images/README.md)
 
 ## Local Development
 
