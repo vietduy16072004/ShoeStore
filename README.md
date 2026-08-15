@@ -225,12 +225,6 @@ Recommended production practices:
 - Upgrade from .NET 6, which is out of support, before a production deployment.
 - Configure allowed CORS origins explicitly per environment.
 
-## Senior Review Notes
-
-The codebase has broad real-world coverage: transactional checkout, inventory protection, third-party integrations, permission-aware operations, persistent real-time chat, item-level after-sales workflows, and automated backend tests. These are stronger than a basic CRUD portfolio project.
-
-The main architectural constraints are that all backend layers still live in one project, frontend API configuration is development-oriented, external integrations require environment-specific hardening, and local file storage is not horizontally scalable. These are reasonable next refactoring targets but do not prevent local development or demonstration.
-
 ## License
 
 No open-source license is currently declared. Treat the source code as private unless the repository owner adds a license.
