@@ -1,14 +1,10 @@
-﻿using BEShoe.Data;
+using BEShoe.Data;
 using BEShoe.DTO;
-using BEShoe.Interfaces;
+using BEShoe.Interfaces.Chat;
 using BEShoe.Models;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
-namespace BEShoe.Services
+namespace BEShoe.Services.Chat
 {
     public class ChatService : IChatService
     {
@@ -34,6 +30,7 @@ namespace BEShoe.Services
                     StartedAt = s.StartedAt,
                     LastMessageAt = s.LastMessageAt,
                     IsBotActive = s.IsBotActive,
+                    IsAdminHandling = !s.IsBotActive && s.Messages.Any(message => message.SenderType == "Admin"),
                     IsActive = s.IsActive,
                     ClosedAt = s.ClosedAt
                 }).ToListAsync();
@@ -67,6 +64,13 @@ namespace BEShoe.Services
                     .FirstAsync(s => s.SessionId == session.SessionId);
             }
 
+            var isAdminHandling = false;
+            if (!session.IsBotActive)
+            {
+                isAdminHandling = await _context.ChatMessages.AnyAsync(message =>
+                    message.SessionId == session.SessionId && message.SenderType == "Admin");
+            }
+
             return new ChatSessionResponseDto
             {
                 SessionId = session.SessionId,
@@ -74,6 +78,7 @@ namespace BEShoe.Services
                 StartedAt = session.StartedAt,
                 LastMessageAt = session.LastMessageAt,
                 IsBotActive = session.IsBotActive,
+                IsAdminHandling = isAdminHandling,
                 IsActive = session.IsActive,
                 ClosedAt = session.ClosedAt
             };
@@ -118,6 +123,7 @@ namespace BEShoe.Services
                 StartedAt = session.StartedAt,
                 LastMessageAt = session.LastMessageAt,
                 IsBotActive = session.IsBotActive,
+                IsAdminHandling = false,
                 IsActive = session.IsActive,
                 ClosedAt = session.ClosedAt
             };

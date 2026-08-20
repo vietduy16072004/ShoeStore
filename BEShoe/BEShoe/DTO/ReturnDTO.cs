@@ -4,6 +4,18 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BEShoe.DTO
 {
+    public class ReturnPolicyResponseDto
+    {
+        public int ReturnWindowDays { get; set; }
+        public DateTime UpdatedAt { get; set; }
+    }
+
+    public class UpdateReturnPolicyDto
+    {
+        [Range(1, 365, ErrorMessage = "Thời hạn trả hàng phải từ 1 đến 365 ngày")]
+        public int ReturnWindowDays { get; set; }
+    }
+
     public class CreateReturnRequestDto
     {
         [Range(1, long.MaxValue, ErrorMessage = "Đơn hàng không hợp lệ")]

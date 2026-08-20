@@ -48,6 +48,9 @@ const normalizeOrder = (order) => ({
   email: valueOf(order, 'email', 'Email') || '',
   totalPrice: Number(valueOf(order, 'totalprice', 'Totalprice') || 0),
   status: valueOf(order, 'status', 'Status') || '',
+  refundStatus: valueOf(order, 'refundStatus', 'RefundStatus') || '',
+  refundAmount: Number(valueOf(order, 'refundAmount', 'RefundAmount') || 0),
+  refundMessage: valueOf(order, 'refundMessage', 'RefundMessage') || '',
   warrantyMonths: Number(valueOf(order, 'warrantyMonths', 'WarrantyMonths') || 0),
   warrantyExpiresAt: valueOf(order, 'warrantyExpiresAt', 'WarrantyExpiresAt'),
 });
@@ -81,6 +84,22 @@ const normalizeOrderDetail = (order) => ({
 
 const getPaymentInfo = (order) => {
   const method = order?.vnpayTxnRef ? 'VNPay' : 'COD';
+  const refundStates = {
+    Pending: { label: 'Chờ hoàn tiền', className: 'border-amber-200 bg-amber-50 text-amber-700' },
+    Processing: { label: 'Đang hoàn tiền', className: 'border-sky-200 bg-sky-50 text-sky-700' },
+    Completed: { label: 'Đã hoàn tiền', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+    Rejected: { label: 'Hoàn tiền bị từ chối', className: 'border-red-200 bg-red-50 text-red-700' },
+    Failed: { label: 'Hoàn tiền thất bại', className: 'border-red-200 bg-red-50 text-red-700' },
+  };
+
+  if (method === 'VNPay' && refundStates[order?.refundStatus]) {
+    return {
+      method,
+      paid: order.refundStatus !== 'Completed',
+      ...refundStates[order.refundStatus],
+    };
+  }
+
   const paid = method === 'VNPay' ? Boolean(order?.vnpayTxnRef) : order?.status === 'Success';
 
   return {
@@ -151,8 +170,8 @@ const OrderDetailModal = ({ orderId, onClose, onCanceled }) => {
     setSubmitting(true);
 
     try {
-      await cancelUserOrder(order.id);
-      setToast({ message: 'Đã hủy đơn hàng.', type: 'success' });
+      const result = await cancelUserOrder(order.id);
+      setToast({ message: result?.message || 'Đã hủy đơn hàng.', type: 'success' });
       await loadOrder();
       onCanceled?.();
     } catch (error) {
@@ -204,6 +223,12 @@ const OrderDetailModal = ({ orderId, onClose, onCanceled }) => {
                   <span className="inline-flex whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700">{payment.method}</span>
                   <span className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${payment.className}`}>{payment.label}</span>
                 </div>
+                {order.refundStatus && (
+                  <p className="mt-2 text-xs font-bold text-sky-700">
+                    Hoàn tiền: {formatCurrency(order.refundAmount)}
+                    {order.refundMessage ? ` - ${order.refundMessage}` : ''}
+                  </p>
+                )}
                 {order.voucherCode && (
                   <p className="mt-2 text-xs font-bold text-emerald-700">
                     Voucher {order.voucherCode}: -{formatCurrency(order.voucherDiscount)}

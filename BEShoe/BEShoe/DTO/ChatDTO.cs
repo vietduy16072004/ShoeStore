@@ -10,6 +10,7 @@ namespace BEShoe.DTO
         public DateTime StartedAt { get; set; }
         public DateTime LastMessageAt { get; set; }
         public bool IsBotActive { get; set; }
+        public bool IsAdminHandling { get; set; }
         public bool IsActive { get; set; }
         public DateTime? ClosedAt { get; set; }
     }

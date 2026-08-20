@@ -3,7 +3,7 @@ using BEShoe.Extensions; // Import các hàm cấu hình mở rộng
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.StaticFiles;
 using System.Text.Json.Serialization;
-using BEShoe.Hubs;
+using BEShoe.Hubs.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -19,48 +19,54 @@ const valueOf = (source, ...keys) => keys.map((key) => source?.[key]).find((valu
 const currentDate = new Date();
 
 const monthOptions = Array.from({ length: 12 }, (_, index) => index + 1);
+const quarterOptions = Array.from({ length: 4 }, (_, index) => index + 1);
 const yearOptions = Array.from({ length: 6 }, (_, index) => currentDate.getFullYear() - index);
 
-const normalizeDashboard = (data = {}) => ({
-  month: Number(valueOf(data, 'month', 'Month') || currentDate.getMonth() + 1),
-  year: Number(valueOf(data, 'year', 'Year') || currentDate.getFullYear()),
-  totalRevenue: Number(valueOf(data, 'totalRevenue', 'TotalRevenue') || 0),
-  totalOrders: Number(valueOf(data, 'totalOrders', 'TotalOrders') || 0),
-  successOrders: Number(valueOf(data, 'successOrders', 'SuccessOrders') || 0),
-  pendingOrders: Number(valueOf(data, 'pendingOrders', 'PendingOrders') || 0),
-  shippingOrders: Number(valueOf(data, 'shippingOrders', 'ShippingOrders') || 0),
-  canceledOrders: Number(valueOf(data, 'canceledOrders', 'CanceledOrders') || 0),
-  totalProductsSold: Number(valueOf(data, 'totalProductsSold', 'TotalProductsSold') || 0),
-  averageOrderValue: Number(valueOf(data, 'averageOrderValue', 'AverageOrderValue') || 0),
-  dailyRevenue: (valueOf(data, 'dailyRevenue', 'DailyRevenue') || []).map((item) => ({
-    label: valueOf(item, 'label', 'Label') || '',
-    date: valueOf(item, 'date', 'Date'),
-    revenue: Number(valueOf(item, 'revenue', 'Revenue') || 0),
-    orderCount: Number(valueOf(item, 'orderCount', 'OrderCount') || 0),
-  })),
-  statusCounts: (valueOf(data, 'statusCounts', 'StatusCounts') || []).map((item) => ({
-    status: valueOf(item, 'status', 'Status') || '',
-    label: valueOf(item, 'label', 'Label') || '',
-    count: Number(valueOf(item, 'count', 'Count') || 0),
-  })),
-  topProducts: (valueOf(data, 'topProducts', 'TopProducts') || []).map((item) => ({
-    productId: valueOf(item, 'productId', 'ProductId'),
-    productName: valueOf(item, 'productName', 'ProductName') || 'Sản phẩm',
-    brandName: valueOf(item, 'brandName', 'BrandName') || 'Thương hiệu',
-    categoryName: valueOf(item, 'categoryName', 'CategoryName') || 'Loại giày',
-    imageUrl: buildAssetUrl(valueOf(item, 'imageUrl', 'ImageUrl')),
-    quantitySold: Number(valueOf(item, 'quantitySold', 'QuantitySold') || 0),
-    revenue: Number(valueOf(item, 'revenue', 'Revenue') || 0),
-  })),
-  recentOrders: (valueOf(data, 'recentOrders', 'RecentOrders') || []).map((item) => ({
-    orderId: valueOf(item, 'orderId', 'OrderId'),
-    orderDate: valueOf(item, 'orderDate', 'OrderDate'),
-    customerName: valueOf(item, 'customerName', 'CustomerName') || 'Khách lẻ',
-    status: valueOf(item, 'status', 'Status') || '',
-    statusLabel: valueOf(item, 'statusLabel', 'StatusLabel') || '',
-    totalPrice: Number(valueOf(item, 'totalPrice', 'TotalPrice') || 0),
-  })),
-});
+const normalizeDashboard = (data = {}) => {
+  const quarter = valueOf(data, 'quarter', 'Quarter');
+
+  return {
+    month: Number(valueOf(data, 'month', 'Month') || currentDate.getMonth() + 1),
+    quarter: quarter == null ? null : Number(quarter),
+    year: Number(valueOf(data, 'year', 'Year') || currentDate.getFullYear()),
+    totalRevenue: Number(valueOf(data, 'totalRevenue', 'TotalRevenue') || 0),
+    totalOrders: Number(valueOf(data, 'totalOrders', 'TotalOrders') || 0),
+    successOrders: Number(valueOf(data, 'successOrders', 'SuccessOrders') || 0),
+    pendingOrders: Number(valueOf(data, 'pendingOrders', 'PendingOrders') || 0),
+    shippingOrders: Number(valueOf(data, 'shippingOrders', 'ShippingOrders') || 0),
+    canceledOrders: Number(valueOf(data, 'canceledOrders', 'CanceledOrders') || 0),
+    totalProductsSold: Number(valueOf(data, 'totalProductsSold', 'TotalProductsSold') || 0),
+    averageOrderValue: Number(valueOf(data, 'averageOrderValue', 'AverageOrderValue') || 0),
+    dailyRevenue: (valueOf(data, 'dailyRevenue', 'DailyRevenue') || []).map((item) => ({
+      label: valueOf(item, 'label', 'Label') || '',
+      date: valueOf(item, 'date', 'Date'),
+      revenue: Number(valueOf(item, 'revenue', 'Revenue') || 0),
+      orderCount: Number(valueOf(item, 'orderCount', 'OrderCount') || 0),
+    })),
+    statusCounts: (valueOf(data, 'statusCounts', 'StatusCounts') || []).map((item) => ({
+      status: valueOf(item, 'status', 'Status') || '',
+      label: valueOf(item, 'label', 'Label') || '',
+      count: Number(valueOf(item, 'count', 'Count') || 0),
+    })),
+    topProducts: (valueOf(data, 'topProducts', 'TopProducts') || []).map((item) => ({
+      productId: valueOf(item, 'productId', 'ProductId'),
+      productName: valueOf(item, 'productName', 'ProductName') || 'Sản phẩm',
+      brandName: valueOf(item, 'brandName', 'BrandName') || 'Thương hiệu',
+      categoryName: valueOf(item, 'categoryName', 'CategoryName') || 'Loại giày',
+      imageUrl: buildAssetUrl(valueOf(item, 'imageUrl', 'ImageUrl')),
+      quantitySold: Number(valueOf(item, 'quantitySold', 'QuantitySold') || 0),
+      revenue: Number(valueOf(item, 'revenue', 'Revenue') || 0),
+    })),
+    recentOrders: (valueOf(data, 'recentOrders', 'RecentOrders') || []).map((item) => ({
+      orderId: valueOf(item, 'orderId', 'OrderId'),
+      orderDate: valueOf(item, 'orderDate', 'OrderDate'),
+      customerName: valueOf(item, 'customerName', 'CustomerName') || 'Khách lẻ',
+      status: valueOf(item, 'status', 'Status') || '',
+      statusLabel: valueOf(item, 'statusLabel', 'StatusLabel') || '',
+      totalPrice: Number(valueOf(item, 'totalPrice', 'TotalPrice') || 0),
+    })),
+  };
+};
 
 const formatDateTime = (value) => {
   if (!value) return '';
@@ -107,13 +113,26 @@ const StatCard = ({ title, value, helper, Icon, accent = 'text-indigo-600', suff
 
 const DashboardPage = () => {
   const [filters, setFilters] = useState({
+    periodType: 'month',
     month: currentDate.getMonth() + 1,
+    quarter: Math.floor(currentDate.getMonth() / 3) + 1,
     year: currentDate.getFullYear(),
   });
   const [dashboard, setDashboard] = useState(() => normalizeDashboard());
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState({ message: '', type: 'error' });
+
+  const reportFilters = useMemo(() => (
+    filters.periodType === 'quarter'
+      ? { quarter: filters.quarter, year: filters.year }
+      : { month: filters.month, year: filters.year }
+  ), [filters.month, filters.periodType, filters.quarter, filters.year]);
+
+  const periodLabel = dashboard.quarter
+    ? `Quý ${dashboard.quarter}/${dashboard.year}`
+    : `Tháng ${dashboard.month}/${dashboard.year}`;
+  const isQuarterView = Boolean(dashboard.quarter);
 
   const maxRevenue = useMemo(
     () => Math.max(...dashboard.dailyRevenue.map((item) => item.revenue), 1),
@@ -129,14 +148,14 @@ const DashboardPage = () => {
     setLoading(true);
 
     try {
-      const data = await getDashboardReport(filters);
+      const data = await getDashboardReport(reportFilters);
       setDashboard(normalizeDashboard(data));
     } catch (error) {
       setToast({ message: error.message || 'Không tải được dữ liệu dashboard.', type: 'error' });
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [reportFilters]);
 
   useEffect(() => {
     const timerId = window.setTimeout(loadDashboard, 0);
@@ -144,14 +163,17 @@ const DashboardPage = () => {
   }, [loadDashboard]);
 
   const handleFilterChange = (field, value) => {
-    setFilters((current) => ({ ...current, [field]: Number(value) }));
+    setFilters((current) => ({
+      ...current,
+      [field]: field === 'periodType' ? value : Number(value),
+    }));
   };
 
   const handleExport = async () => {
     setExporting(true);
 
     try {
-      const { blob, fileName } = await exportRevenueReport(filters);
+      const { blob, fileName } = await exportRevenueReport(reportFilters);
       downloadBlob(blob, fileName);
       setToast({ message: 'Đã xuất báo cáo Excel.', type: 'success' });
     } catch (error) {
@@ -165,25 +187,56 @@ const DashboardPage = () => {
     <section className="space-y-6">
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'error' })} />
 
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div>
+      <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
+        <div className="xl:w-[280px] xl:flex-none">
           <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Shoe Store</p>
           <h1 className="mt-1 text-4xl font-black text-slate-950">Dashboard</h1>
           <p className="mt-2 text-sm font-semibold text-slate-500">
-            Theo dõi doanh thu, đơn hàng và sản phẩm bán chạy theo tháng.
+            Theo dõi doanh thu, đơn hàng và sản phẩm bán chạy theo tháng hoặc quý.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={filters.month}
-            onChange={(event) => handleFilterChange('month', event.target.value)}
-            className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold outline-none transition focus:border-slate-950"
-          >
-            {monthOptions.map((month) => (
-              <option key={month} value={month}>Tháng {month}</option>
+        <div className="flex flex-wrap items-center gap-3 xl:min-w-0 xl:flex-1 xl:flex-nowrap xl:justify-end">
+          <div className="flex h-11 overflow-hidden rounded-lg border border-slate-300 bg-white p-1">
+            {[
+              { value: 'month', label: 'Theo tháng' },
+              { value: 'quarter', label: 'Theo quý' },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => handleFilterChange('periodType', option.value)}
+                className={`rounded-md px-2.5 text-sm font-black transition ${
+                  filters.periodType === option.value
+                    ? 'bg-slate-950 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                }`}
+              >
+                {option.label}
+              </button>
             ))}
-          </select>
+          </div>
+          {filters.periodType === 'quarter' ? (
+            <select
+              value={filters.quarter}
+              onChange={(event) => handleFilterChange('quarter', event.target.value)}
+              className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold outline-none transition focus:border-slate-950"
+            >
+              {quarterOptions.map((quarter) => (
+                <option key={quarter} value={quarter}>Quý {quarter}</option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={filters.month}
+              onChange={(event) => handleFilterChange('month', event.target.value)}
+              className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold outline-none transition focus:border-slate-950"
+            >
+              {monthOptions.map((month) => (
+                <option key={month} value={month}>Tháng {month}</option>
+              ))}
+            </select>
+          )}
           <select
             value={filters.year}
             onChange={(event) => handleFilterChange('year', event.target.value)}
@@ -197,7 +250,7 @@ const DashboardPage = () => {
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-black text-slate-700 transition hover:border-slate-950 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-black text-slate-700 transition hover:border-slate-950 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Tải dữ liệu
@@ -206,7 +259,7 @@ const DashboardPage = () => {
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
+            className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg bg-slate-950 px-3 text-sm font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
           >
             <Download className="h-4 w-4" />
             Xuất Excel
@@ -218,7 +271,7 @@ const DashboardPage = () => {
         <StatCard
           title="Doanh thu hoàn thành"
           value={formatCurrency(dashboard.totalRevenue)}
-          helper={`Tháng ${dashboard.month}/${dashboard.year}`}
+          helper={periodLabel}
           Icon={WalletCards}
           accent="text-emerald-600"
         />
@@ -249,14 +302,16 @@ const DashboardPage = () => {
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Doanh thu theo ngày</p>
-              <h2 className="mt-1 text-2xl font-black text-slate-950">Tháng {dashboard.month}/{dashboard.year}</h2>
+              <p className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                {isQuarterView ? 'Doanh thu theo tháng' : 'Doanh thu theo ngày'}
+              </p>
+              <h2 className="mt-1 text-2xl font-black text-slate-950">{periodLabel}</h2>
             </div>
             <BarChart3 className="h-6 w-6 text-slate-400" />
           </div>
 
           <div className="overflow-x-auto pb-2">
-            <div className="flex h-72 min-w-[760px] items-end gap-2 border-b border-slate-200 px-1">
+            <div className={`flex h-72 items-end gap-2 border-b border-slate-200 px-1 ${isQuarterView ? 'min-w-[420px]' : 'min-w-[760px]'}`}>
               {dashboard.dailyRevenue.map((item) => {
                 const height = Math.max((item.revenue / maxRevenue) * 220, item.revenue > 0 ? 10 : 2);
 
@@ -284,7 +339,7 @@ const DashboardPage = () => {
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5">
             <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Trạng thái đơn hàng</p>
-            <h2 className="mt-1 text-2xl font-black text-slate-950">Phân bổ trong tháng</h2>
+            <h2 className="mt-1 text-2xl font-black text-slate-950">Phân bổ trong kỳ</h2>
           </div>
 
           <div className="space-y-4">
@@ -340,7 +395,7 @@ const DashboardPage = () => {
               </div>
             )) : (
               <div className="rounded-xl bg-slate-50 p-6 text-center text-sm font-bold text-slate-500">
-                Chưa có sản phẩm bán ra trong tháng này.
+                Chưa có sản phẩm bán ra trong kỳ này.
               </div>
             )}
           </div>
@@ -379,7 +434,7 @@ const DashboardPage = () => {
                 )) : (
                   <tr>
                     <td colSpan={5} className="px-5 py-8 text-center text-sm font-bold text-slate-500">
-                      Chưa có đơn hàng trong tháng này.
+                      Chưa có đơn hàng trong kỳ này.
                     </td>
                   </tr>
                 )}

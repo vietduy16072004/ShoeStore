@@ -3,9 +3,13 @@
     // DTO nhận dữ liệu lọc từ Frontend
     public class RevenueReportRequestDto
     {
+        [System.ComponentModel.DataAnnotations.Range(1, 12, ErrorMessage = "Tháng phải nằm trong khoảng từ 1 đến 12.")]
         public int? Month { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Range(1, 4, ErrorMessage = "Quý phải nằm trong khoảng từ 1 đến 4.")]
+        public int? Quarter { get; set; }
+
         public int? Year { get; set; }
-        // Sau này bạn có thể thêm: public DateTime? StartDate { get; set; }
     }
 
     // DTO đóng gói file trả về
@@ -55,6 +59,7 @@
     public class DashboardReportResponseDto
     {
         public int Month { get; set; }
+        public int? Quarter { get; set; }
         public int Year { get; set; }
         public decimal TotalRevenue { get; set; }
         public int TotalOrders { get; set; }

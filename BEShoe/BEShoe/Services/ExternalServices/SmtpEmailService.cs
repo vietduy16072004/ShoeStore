@@ -94,18 +94,9 @@ namespace BEShoe.Services.ExternalServices
             var warrantyExpiresAt = dto.WarrantyExpiresAt.ToString(
                 "dd/MM/yyyy",
                 CultureInfo.GetCultureInfo("vi-VN"));
-            var returnWindows = dto.Items
-                .Select(item => item.ReturnWindowDays)
-                .Distinct()
-                .OrderBy(days => days)
-                .ToArray();
-            var returnPolicy = returnWindows.Length switch
-            {
-                0 => "Không có thông tin thời hạn trả hàng.",
-                1 when returnWindows[0] <= 0 => "Đơn hàng này không áp dụng chính sách trả hàng.",
-                1 => $"Bạn có quyền yêu cầu trả hàng trong vòng {returnWindows[0]} ngày kể từ ngày giao hàng thành công.",
-                _ => $"Thời hạn yêu cầu trả hàng tùy theo sản phẩm: {string.Join(", ", returnWindows.Select(days => days <= 0 ? "không áp dụng" : $"{days} ngày"))}, tính từ ngày giao hàng thành công."
-            };
+            var returnPolicy = dto.ReturnWindowDays > 0
+                ? $"Bạn có quyền yêu cầu trả hàng trong vòng {dto.ReturnWindowDays} ngày kể từ ngày giao hàng thành công."
+                : "Đơn hàng này không áp dụng chính sách trả hàng.";
             var rows = new StringBuilder();
             foreach (var item in dto.Items)
             {

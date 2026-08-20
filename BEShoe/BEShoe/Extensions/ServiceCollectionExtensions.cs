@@ -14,7 +14,9 @@ using System.Collections.Generic;
 using System.Security.Claims;
 
 using BEShoe.Interfaces;
+using BEShoe.Interfaces.Chat;
 using BEShoe.Models;
+using BEShoe.Services.Chat;
 using BEShoe.Settings;
 using Microsoft.AspNetCore.Identity;
 
@@ -43,6 +45,10 @@ namespace BEShoe.Extensions
             services.AddScoped<ICheckoutService, CheckoutService>();
             services.AddScoped<IProductCommentService, ProductCommentService>();
             services.AddScoped<IChatService, ChatService>();
+            services.AddScoped<IChatMessagingService, ChatMessagingService>();
+            services.AddScoped<IChatBotOrchestrator, ChatBotOrchestrator>();
+            services.AddScoped<IChatContextService, ChatContextService>();
+            services.AddScoped<IChatNotificationService, ChatNotificationService>();
             services.AddScoped<IReportService, ReportService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IVoucherService, VoucherService>();
@@ -59,6 +65,7 @@ namespace BEShoe.Extensions
             // Các External Service (Bên thứ 3)
             services.AddHttpClient<GhnService>();
             services.AddHttpClient<GeminiApiService>();
+            services.AddHttpClient<IVnpayRefundService, VnpayRefundService>();
             VNPAY.Extensions.ServiceCollectionExtensions.AddVnpayClient(services, options =>
             {
                 var vnpaySection = configuration.GetSection("Vnpay");

@@ -1,6 +1,6 @@
 import { CalendarClock, Eye, Package, RefreshCcw, Save } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getAdminReturnRequests } from '../../api/returnApi';
+import { getAdminReturnRequests, getReturnPolicy, updateReturnPolicy } from '../../api/returnApi';
 import { getAdminWarrantyRequests, getWarrantyPolicy, updateWarrantyPolicy } from '../../api/warrantyApi';
 import { formatDateTime, getAfterSalesStatusMeta, normalizeRequestListItem, RETURN_STATUS, WARRANTY_STATUS } from '../../utils/afterSales';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -31,8 +31,9 @@ const AfterSalesAdminPage = ({ type }) => {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [returnWindowDays, setReturnWindowDays] = useState(5);
   const [warrantyMonths, setWarrantyMonths] = useState(6);
-  const [policyLoading, setPolicyLoading] = useState(type === 'warranty');
+  const [policyLoading, setPolicyLoading] = useState(type === 'return' || type === 'warranty');
   const [policySaving, setPolicySaving] = useState(false);
   const [toast, setToast] = useState({ message: '', type: 'error' });
 
@@ -67,15 +68,21 @@ const AfterSalesAdminPage = ({ type }) => {
   }, [config, statusFilter, type]);
 
   useEffect(() => {
-    if (type !== 'warranty') return undefined;
+    if (type !== 'return' && type !== 'warranty') return undefined;
 
     let ignore = false;
     const loadPolicy = async () => {
       setPolicyLoading(true);
       try {
-        const data = await getWarrantyPolicy();
-        const months = Number(data?.warrantyMonths ?? data?.WarrantyMonths ?? 6);
-        if (!ignore) setWarrantyMonths(months);
+        if (type === 'return') {
+          const data = await getReturnPolicy();
+          const days = Number(data?.returnWindowDays ?? data?.ReturnWindowDays ?? 5);
+          if (!ignore) setReturnWindowDays(days);
+        } else {
+          const data = await getWarrantyPolicy();
+          const months = Number(data?.warrantyMonths ?? data?.WarrantyMonths ?? 6);
+          if (!ignore) setWarrantyMonths(months);
+        }
       } catch (error) {
         if (!ignore) setToast({ message: error.message, type: 'error' });
       } finally {
@@ -103,10 +110,21 @@ const AfterSalesAdminPage = ({ type }) => {
   const handleSavePolicy = async () => {
     setPolicySaving(true);
     try {
-      const data = await updateWarrantyPolicy(warrantyMonths);
-      const months = Number(data?.warrantyMonths ?? data?.WarrantyMonths ?? warrantyMonths);
-      setWarrantyMonths(months);
-      setToast({ message: `Đã áp dụng bảo hành ${months} tháng cho các đơn hàng mới.`, type: 'success' });
+      if (type === 'return') {
+        const days = Number(returnWindowDays);
+        if (!Number.isInteger(days) || days < 1 || days > 365) {
+          throw new Error('Thời hạn trả hàng phải là số nguyên từ 1 đến 365 ngày.');
+        }
+        const data = await updateReturnPolicy(days);
+        const savedDays = Number(data?.returnWindowDays ?? data?.ReturnWindowDays ?? days);
+        setReturnWindowDays(savedDays);
+        setToast({ message: `Đã thiết lập thời hạn trả hàng ${savedDays} ngày.`, type: 'success' });
+      } else {
+        const data = await updateWarrantyPolicy(warrantyMonths);
+        const months = Number(data?.warrantyMonths ?? data?.WarrantyMonths ?? warrantyMonths);
+        setWarrantyMonths(months);
+        setToast({ message: `Đã áp dụng bảo hành ${months} tháng cho các đơn hàng mới.`, type: 'success' });
+      }
     } catch (error) {
       setToast({ message: error.message, type: 'error' });
     } finally {
@@ -121,6 +139,45 @@ const AfterSalesAdminPage = ({ type }) => {
         <div><p className="text-sm font-semibold uppercase tracking-wide text-slate-500">{config.eyebrow}</p><h1 className="mt-1 text-3xl font-black">{config.title}</h1></div>
         <button type="button" onClick={loadRequests} className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:border-slate-950"><RefreshCcw className="h-4 w-4" />Tải lại</button>
       </div>
+
+      {type === 'return' && (
+        <div className="mb-5 flex flex-col gap-4 rounded-lg border border-emerald-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-black text-slate-950">
+              <CalendarClock className="h-5 w-5 text-emerald-600" />
+              Thời hạn trả hàng
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-500">Áp dụng khi kiểm tra điều kiện tạo yêu cầu trả hàng.</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs font-bold uppercase text-slate-500">
+              Số ngày
+              <div className="flex h-11 overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-emerald-600">
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  step="1"
+                  value={returnWindowDays}
+                  onChange={(event) => setReturnWindowDays(event.target.value)}
+                  disabled={policyLoading || policySaving}
+                  className="w-28 px-3 text-sm font-bold normal-case text-slate-950 outline-none disabled:opacity-60"
+                />
+                <span className="grid place-items-center border-l border-slate-200 px-3 text-sm font-bold normal-case text-slate-600">ngày</span>
+              </div>
+            </label>
+            <button
+              type="button"
+              onClick={handleSavePolicy}
+              disabled={policyLoading || policySaving}
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" />
+              {policySaving ? 'Đang lưu...' : 'Xác nhận'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {type === 'warranty' && (
         <div className="mb-5 flex flex-col gap-4 rounded-lg border border-indigo-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">

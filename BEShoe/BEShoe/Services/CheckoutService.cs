@@ -5,6 +5,7 @@ using BEShoe.Interfaces;
 using BEShoe.Models;
 using BEShoe.Services.ExternalServices;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Data;
@@ -197,6 +198,16 @@ namespace BEShoe.Services
                     };
                 }
 
+                var transactionDate = GetPaymentUrlValue(paymentUrl.Url, "vnp_CreateDate");
+                if (string.IsNullOrWhiteSpace(transactionDate))
+                {
+                    return new CheckoutResponseDto
+                    {
+                        Success = false,
+                        Message = "VNPay không trả về thời điểm khởi tạo giao dịch hợp lệ."
+                    };
+                }
+
                 var pendingLines = checkoutLines.Select(line => new VnpayCheckoutLine
                 {
                     ProductDetailId = line.ProductDetail.ProductDetail_Id,
@@ -207,6 +218,7 @@ namespace BEShoe.Services
                 var session = new VnpayCheckoutSession
                 {
                     PaymentId = paymentUrl.PaymentId,
+                    TransactionDate = transactionDate,
                     User_Id = userId,
                     CheckoutMode = checkoutMode,
                     Fullname = dto.Fullname,
@@ -286,12 +298,14 @@ namespace BEShoe.Services
                 }
 
                 var orderDate = DateTime.Now;
+                var returnWindowDays = await GetCurrentReturnWindowDaysAsync();
                 var warrantyMonths = await GetCurrentWarrantyMonthsAsync();
                 var order = new Order
                 {
                     User_Id = userId,
                     OrderDate = orderDate,
                     Status = Status.InProgress,
+                    ReturnWindowDays = returnWindowDays,
                     WarrantyMonths = warrantyMonths,
                     Fullname = dto.Fullname,
                     PhoneNumber = dto.PhoneNumber,
@@ -529,12 +543,14 @@ namespace BEShoe.Services
                 }
 
                 var orderDate = DateTime.Now;
+                var returnWindowDays = await GetCurrentReturnWindowDaysAsync();
                 var warrantyMonths = await GetCurrentWarrantyMonthsAsync();
                 var order = new Order
                 {
                     User_Id = session.User_Id,
                     OrderDate = orderDate,
                     Status = Status.InProgress,
+                    ReturnWindowDays = returnWindowDays,
                     WarrantyMonths = warrantyMonths,
                     Fullname = session.Fullname,
                     PhoneNumber = session.PhoneNumber,
@@ -680,7 +696,6 @@ namespace BEShoe.Services
                         VariantName = detail.ProductDetails.Variant != null
                             ? detail.ProductDetails.Variant.Variants_Name ?? string.Empty
                             : string.Empty,
-                        ReturnWindowDays = detail.ProductDetails.Product.ReturnWindowDays,
                         Quantity = detail.Quantity,
                         UnitPrice = detail.Price
                     })
@@ -693,6 +708,7 @@ namespace BEShoe.Services
                     RecipientName = order.Fullname ?? "Khách hàng",
                     OrderId = order.Order_Id,
                     OrderDate = order.OrderDate,
+                    ReturnWindowDays = order.ReturnWindowDays,
                     WarrantyMonths = order.WarrantyMonths,
                     WarrantyExpiresAt = order.OrderDate.AddMonths(order.WarrantyMonths),
                     Address = order.Address ?? string.Empty,
@@ -726,6 +742,13 @@ namespace BEShoe.Services
             };
         }
 
+        private static string? GetPaymentUrlValue(string paymentUrl, string key)
+        {
+            if (!Uri.TryCreate(paymentUrl, UriKind.Absolute, out var uri)) return null;
+            var query = QueryHelpers.ParseQuery(uri.Query);
+            return query.TryGetValue(key, out var value) ? value.FirstOrDefault() : null;
+        }
+
         private async Task<int> GetCurrentWarrantyMonthsAsync()
         {
             return await _context.WarrantyPolicies
@@ -733,6 +756,15 @@ namespace BEShoe.Services
                 .Where(policy => policy.WarrantyPolicy_Id == 1)
                 .Select(policy => (int?)policy.WarrantyMonths)
                 .FirstOrDefaultAsync() ?? 6;
+        }
+
+        private async Task<int> GetCurrentReturnWindowDaysAsync()
+        {
+            return await _context.ReturnPolicies
+                .AsNoTracking()
+                .Where(policy => policy.ReturnPolicy_Id == 1)
+                .Select(policy => (int?)policy.ReturnWindowDays)
+                .FirstOrDefaultAsync() ?? 5;
         }
 
         private static long ParseLong(string? value)

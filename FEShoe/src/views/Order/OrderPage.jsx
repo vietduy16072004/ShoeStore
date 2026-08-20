@@ -41,6 +41,9 @@ const normalizeOrder = (order) => ({
   email: valueOf(order, 'email', 'Email') || '',
   totalPrice: Number(valueOf(order, 'totalprice', 'Totalprice') || 0),
   status: valueOf(order, 'status', 'Status') || '',
+  refundStatus: valueOf(order, 'refundStatus', 'RefundStatus') || '',
+  refundAmount: Number(valueOf(order, 'refundAmount', 'RefundAmount') || 0),
+  refundMessage: valueOf(order, 'refundMessage', 'RefundMessage') || '',
 });
 
 const normalizeItem = (item) => ({
@@ -70,6 +73,22 @@ const normalizeOrderDetail = (order) => ({
 
 const getPaymentInfo = (order) => {
   const method = order?.vnpayTxnRef ? 'VNPay' : 'COD';
+  const refundStates = {
+    Pending: { label: 'Chờ hoàn tiền', className: 'border-amber-200 bg-amber-50 text-amber-700' },
+    Processing: { label: 'Đang hoàn tiền', className: 'border-sky-200 bg-sky-50 text-sky-700' },
+    Completed: { label: 'Đã hoàn tiền', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+    Rejected: { label: 'Hoàn tiền bị từ chối', className: 'border-red-200 bg-red-50 text-red-700' },
+    Failed: { label: 'Hoàn tiền thất bại', className: 'border-red-200 bg-red-50 text-red-700' },
+  };
+
+  if (method === 'VNPay' && refundStates[order?.refundStatus]) {
+    return {
+      method,
+      paid: order.refundStatus !== 'Completed',
+      ...refundStates[order.refundStatus],
+    };
+  }
+
   const paid = method === 'VNPay' ? Boolean(order?.vnpayTxnRef) : order?.status === 'Success';
   return {
     method,
@@ -126,8 +145,8 @@ const OrderDetailModal = ({ orderId, onClose, onChanged }) => {
     setSaving(true);
 
     try {
-      await updateOrderStatus(order.id, selectedStatus);
-      setToast({ message: 'Đã cập nhật trạng thái đơn hàng.', type: 'success' });
+      const result = await updateOrderStatus(order.id, selectedStatus);
+      setToast({ message: result?.message || 'Đã cập nhật trạng thái đơn hàng.', type: 'success' });
       await loadOrder();
       onChanged?.();
     } catch (error) {
@@ -198,6 +217,12 @@ const OrderDetailModal = ({ orderId, onClose, onChanged }) => {
                   <span className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${payment.className}`}>{payment.label}</span>
                 </div>
                 {payment.method === 'VNPay' && <p className="mt-2 truncate text-xs font-semibold text-slate-500">Mã VNPay: {order.vnpayTxnRef || 'Chưa có'}</p>}
+                {order.refundStatus && (
+                  <p className="mt-1 text-xs font-bold text-sky-700">
+                    Hoàn tiền: {formatCurrency(order.refundAmount)}
+                    {order.refundMessage ? ` - ${order.refundMessage}` : ''}
+                  </p>
+                )}
                 {order.voucherCode && <p className="mt-1 truncate text-xs font-bold text-emerald-700">Voucher {order.voucherCode}: -{formatCurrency(order.voucherDiscount)}</p>}
                 <p className="mt-1 text-sm font-semibold text-slate-600">GHN: {order.trackingCode || 'Chưa tạo vận đơn'}</p>
               </div>

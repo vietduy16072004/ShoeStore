@@ -25,6 +25,7 @@ namespace BEShoe.Models
         public string? Note { set; get; }
         public Status Status { set; get; } //InProgress, Confirmed, Shipping, Success, Canceled
         // Snapshot chinh sach tai thoi diem tao don, khong bi thay doi theo cau hinh moi.
+        public int ReturnWindowDays { get; set; } = 5;
         public int WarrantyMonths { get; set; } = 6;
         public DateTime? DeliveredAt { get; set; }
         public string? VnpayTxnRef { get; set; }
@@ -37,6 +38,7 @@ namespace BEShoe.Models
         public Guid? User_Id { set; get; }
         public ICollection<ReturnRequest> ReturnRequests { get; set; } = new List<ReturnRequest>();
         public ICollection<WarrantyRequest> WarrantyRequests { get; set; } = new List<WarrantyRequest>();
+        public ICollection<VnpayRefundTransaction> VnpayRefundTransactions { get; set; } = new List<VnpayRefundTransaction>();
     }
 
 }

@@ -5,6 +5,8 @@ namespace BEShoe.Interfaces
 {
     public interface IReturnService
     {
+        Task<ReturnPolicyResponseDto> GetPolicyAsync();
+        Task<(bool Success, string Message, ReturnPolicyResponseDto? Data)> UpdatePolicyAsync(UpdateReturnPolicyDto dto);
         Task<(bool Success, string Message, ReturnEligibilityResponseDto? Data)> GetEligibilityAsync(long orderId, Guid userId);
         Task<(bool Success, string Message, long? RequestId)> CreateAsync(CreateReturnRequestDto dto, Guid userId);
         Task<IEnumerable<ReturnRequestListResponseDto>> GetUserRequestsAsync(Guid userId);

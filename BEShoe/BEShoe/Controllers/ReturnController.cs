@@ -78,6 +78,21 @@ namespace BEShoe.Controllers
             return Ok(new { success = true, data = await _returnService.GetAdminRequestsAsync(status) });
         }
 
+        [HttpGet("admin/policy")]
+        public async Task<IActionResult> GetPolicy()
+        {
+            return Ok(new { success = true, data = await _returnService.GetPolicyAsync() });
+        }
+
+        [HttpPut("admin/policy")]
+        public async Task<IActionResult> UpdatePolicy([FromBody] UpdateReturnPolicyDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var result = await _returnService.UpdatePolicyAsync(dto);
+            if (!result.Success) return BadRequest(new { success = false, message = result.Message });
+            return Ok(new { success = true, message = result.Message, data = result.Data });
+        }
+
         [HttpGet("admin/{id:long}")]
         public async Task<IActionResult> GetAdminDetail(long id)
         {

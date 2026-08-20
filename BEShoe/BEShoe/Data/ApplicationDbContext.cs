@@ -34,6 +34,7 @@ namespace BEShoe.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<VnpayCheckoutSession> VnpayCheckoutSessions { get; set; }
+        public DbSet<VnpayRefundTransaction> VnpayRefundTransactions { get; set; }
         public DbSet<Voucher> Vouchers { get; set; }
         public DbSet<UserVoucher> UserVouchers { get; set; }
         public DbSet<VoucherUsage> VoucherUsages { get; set; }
@@ -44,6 +45,7 @@ namespace BEShoe.Data
         public DbSet<WarrantyRequestItem> WarrantyRequestItems { get; set; }
         public DbSet<WarrantyRequestImage> WarrantyRequestImages { get; set; }
         public DbSet<WarrantyPolicy> WarrantyPolicies { get; set; }
+        public DbSet<ReturnPolicy> ReturnPolicies { get; set; }
 
         // ================== CẤU HÌNH RÀNG BUỘC (FLUENT API) ==================
         protected override void OnModelCreating(ModelBuilder modelBuilder)

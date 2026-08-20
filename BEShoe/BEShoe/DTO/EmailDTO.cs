@@ -6,6 +6,7 @@ namespace BEShoe.DTO
         public string RecipientName { get; set; } = string.Empty;
         public long OrderId { get; set; }
         public DateTime OrderDate { get; set; }
+        public int ReturnWindowDays { get; set; }
         public int WarrantyMonths { get; set; }
         public DateTime WarrantyExpiresAt { get; set; }
         public string Address { get; set; } = string.Empty;
@@ -24,7 +25,6 @@ namespace BEShoe.DTO
         public string ProductName { get; set; } = string.Empty;
         public string SizeName { get; set; } = string.Empty;
         public string VariantName { get; set; } = string.Empty;
-        public int ReturnWindowDays { get; set; }
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
     }

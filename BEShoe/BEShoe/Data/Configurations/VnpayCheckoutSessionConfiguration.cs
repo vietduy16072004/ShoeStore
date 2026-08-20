@@ -12,6 +12,7 @@ namespace BEShoe.Data.Configurations
 
             builder.HasIndex(session => session.PaymentId).IsUnique();
             builder.HasIndex(session => session.TransactionNo);
+            builder.Property(session => session.TransactionDate).HasMaxLength(14).IsRequired();
 
             builder.Property(session => session.CheckoutMode).HasMaxLength(20).IsRequired();
             builder.Property(session => session.Fullname).HasMaxLength(200).IsRequired();

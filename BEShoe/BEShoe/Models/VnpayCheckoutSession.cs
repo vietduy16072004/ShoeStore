@@ -4,6 +4,7 @@ namespace BEShoe.Models
     {
         public long VnpayCheckoutSession_Id { get; set; }
         public long PaymentId { get; set; }
+        public string TransactionDate { get; set; } = string.Empty;
         public Guid? User_Id { get; set; }
         public string CheckoutMode { get; set; } = string.Empty;
         public string Fullname { get; set; } = string.Empty;

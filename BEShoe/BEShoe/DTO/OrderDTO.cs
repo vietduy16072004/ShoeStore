@@ -12,8 +12,12 @@ namespace BEShoe.DTO
         public string? Email { get; set; }
         public decimal Totalprice { get; set; }
         public string Status { get; set; } = string.Empty;
+        public int ReturnWindowDays { get; set; }
         public int WarrantyMonths { get; set; }
         public DateTime WarrantyExpiresAt { get; set; }
+        public string? RefundStatus { get; set; }
+        public decimal? RefundAmount { get; set; }
+        public string? RefundMessage { get; set; }
     }
 
     // 2. DTO dùng để hiển thị chi tiết 1 đơn hàng (Kèm danh sách sản phẩm và Vận đơn)
@@ -45,6 +49,7 @@ namespace BEShoe.DTO
         public string? Variants_Name { get; set; }
         public int Quantity { get; set; }
         public decimal Price { get; set; } // Giá lúc mua
+        // Kept on each line for the existing FE contract; sourced from the order snapshot.
         public int ReturnWindowDays { get; set; }
     }
 

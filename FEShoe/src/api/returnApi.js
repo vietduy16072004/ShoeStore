@@ -33,6 +33,11 @@ export const cancelMyReturnRequest = (requestId) => requestJson(`/Return/my/${re
 export const getAdminReturnRequests = (status = '') =>
   requestJson(`/Return/admin${status !== '' ? `?status=${encodeURIComponent(status)}` : ''}`);
 
+export const getReturnPolicy = () => requestJson('/Return/admin/policy');
+
+export const updateReturnPolicy = (returnWindowDays) =>
+  requestJson('/Return/admin/policy', jsonOptions('PUT', { returnWindowDays }));
+
 export const getAdminReturnRequestDetail = (requestId) => requestJson(`/Return/admin/${requestId}`);
 
 export const reviewReturnRequest = (requestId, payload) =>

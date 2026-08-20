@@ -22,6 +22,10 @@ namespace BEShoe.Data.Configurations
             builder.Property(order => order.VoucherDiscount).HasPrecision(18, 2);
             builder.Property(order => order.Totalprice).HasPrecision(18, 2);
             builder.Property(order => order.VoucherCode).HasMaxLength(50);
+            builder.Property(order => order.ReturnWindowDays).HasDefaultValue(5);
+            builder.HasCheckConstraint(
+                "CK_Order_ReturnWindowDays",
+                "[ReturnWindowDays] >= 1 AND [ReturnWindowDays] <= 365");
             builder.Property(order => order.WarrantyMonths).HasDefaultValue(6);
             builder.HasCheckConstraint(
                 "CK_Order_WarrantyMonths",

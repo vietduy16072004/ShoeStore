@@ -11,6 +11,8 @@ namespace BEShoe.Services
 {
     public class ReturnService : IReturnService
     {
+        private const int CurrentPolicyId = 1;
+        private const int DefaultReturnWindowDays = 5;
         private const int MaxEvidenceImages = 5;
         private const long MaxImageSize = 5 * 1024 * 1024;
         private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
@@ -20,6 +22,44 @@ namespace BEShoe.Services
         public ReturnService(ApplicationDbContext context)
         {
             _context = context;
+        }
+
+        public async Task<ReturnPolicyResponseDto> GetPolicyAsync()
+        {
+            var policy = await _context.ReturnPolicies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.ReturnPolicy_Id == CurrentPolicyId);
+
+            return new ReturnPolicyResponseDto
+            {
+                ReturnWindowDays = policy?.ReturnWindowDays ?? DefaultReturnWindowDays,
+                UpdatedAt = policy?.UpdatedAt ?? DateTime.MinValue
+            };
+        }
+
+        public async Task<(bool Success, string Message, ReturnPolicyResponseDto? Data)> UpdatePolicyAsync(UpdateReturnPolicyDto dto)
+        {
+            if (dto.ReturnWindowDays is < 1 or > 365)
+                return (false, "Thời hạn trả hàng phải từ 1 đến 365 ngày.", null);
+
+            var policy = await _context.ReturnPolicies
+                .FirstOrDefaultAsync(item => item.ReturnPolicy_Id == CurrentPolicyId);
+
+            if (policy == null)
+            {
+                policy = new ReturnPolicy { ReturnPolicy_Id = CurrentPolicyId };
+                _context.ReturnPolicies.Add(policy);
+            }
+
+            policy.ReturnWindowDays = dto.ReturnWindowDays;
+            policy.UpdatedAt = DateTime.Now;
+            await _context.SaveChangesAsync();
+
+            return (true, $"Đã thiết lập thời hạn trả hàng {policy.ReturnWindowDays} ngày.", new ReturnPolicyResponseDto
+            {
+                ReturnWindowDays = policy.ReturnWindowDays,
+                UpdatedAt = policy.UpdatedAt
+            });
         }
 
         public async Task<(bool Success, string Message, ReturnEligibilityResponseDto? Data)> GetEligibilityAsync(long orderId, Guid userId)
@@ -45,6 +85,9 @@ namespace BEShoe.Services
             var warrantyQuantities = await GetActiveWarrantyQuantitiesAsync(orderDetailIds);
             var deliveredAt = order.DeliveredAt ?? order.OrderDate;
             var orderIsCompleted = order.Status == Status.Success;
+            var returnWindowDays = order.ReturnWindowDays is >= 1 and <= 365
+                ? order.ReturnWindowDays
+                : DefaultReturnWindowDays;
 
             var response = new ReturnEligibilityResponseDto
             {
@@ -57,7 +100,6 @@ namespace BEShoe.Services
             foreach (var detail in orderDetails)
             {
                 var product = detail.ProductDetails?.Product;
-                var returnWindowDays = product?.ReturnWindowDays ?? 7;
                 var deadline = deliveredAt.AddDays(returnWindowDays);
                 var unavailable = returnQuantities.GetValueOrDefault(detail.OrderDetail_Id)
                     + warrantyQuantities.GetValueOrDefault(detail.OrderDetail_Id);

@@ -18,91 +18,77 @@ namespace BEShoe.Services
 
         public async Task<DashboardReportResponseDto> GetDashboardReportAsync(RevenueReportRequestDto request)
         {
-            int targetMonth = request.Month ?? DateTime.Now.Month;
-            int targetYear = request.Year ?? DateTime.Now.Year;
-            int daysInMonth = DateTime.DaysInMonth(targetYear, targetMonth);
+            var period = ResolvePeriod(request);
 
-            var monthlyOrders = await _context.Orders
+            var periodOrders = await _context.Orders
                 .AsNoTracking()
-                .Where(o => o.OrderDate.Month == targetMonth && o.OrderDate.Year == targetYear)
+                .Where(o => o.OrderDate >= period.StartDate && o.OrderDate < period.EndDate)
                 .ToListAsync();
 
-            var successOrders = monthlyOrders
+            var successOrders = periodOrders
                 .Where(o => o.Status == Status.Success)
                 .ToList();
 
-            var dailyGroups = successOrders
-                .GroupBy(o => o.OrderDate.Date)
-                .ToDictionary(
-                    group => group.Key,
-                    group => new
-                    {
-                        Revenue = group.Sum(o => o.Totalprice),
-                        OrderCount = group.Count()
-                    });
-
-            var dailyRevenue = Enumerable.Range(1, daysInMonth)
-                .Select(day =>
-                {
-                    var date = new DateTime(targetYear, targetMonth, day);
-                    dailyGroups.TryGetValue(date, out var value);
-
-                    return new RevenuePointDto
-                    {
-                        Date = date,
-                        Label = day.ToString("00"),
-                        Revenue = value?.Revenue ?? 0,
-                        OrderCount = value?.OrderCount ?? 0
-                    };
-                })
-                .ToList();
+            var revenuePoints = BuildRevenuePoints(successOrders, period);
 
             var statusCounts = Enum.GetValues<Status>()
                 .Select(status => new StatusCountDto
                 {
                     Status = status.ToString(),
                     Label = GetStatusLabel(status),
-                    Count = monthlyOrders.Count(o => o.Status == status)
+                    Count = periodOrders.Count(o => o.Status == status)
                 })
                 .ToList();
 
-            var topProducts = await _context.OrderDetails
+            var productSales = await _context.OrderDetails
                 .AsNoTracking()
-                .Include(od => od.Order)
-                .Include(od => od.ProductDetails)
-                    .ThenInclude(pd => pd.Product)
-                        .ThenInclude(p => p.Brand)
-                .Include(od => od.ProductDetails)
-                    .ThenInclude(pd => pd.Product)
-                        .ThenInclude(p => p.Category)
                 .Where(od => od.Order != null
-                    && od.Order.OrderDate.Month == targetMonth
-                    && od.Order.OrderDate.Year == targetYear
-                    && od.Order.Status == Status.Success)
-                .GroupBy(od => new
+                    && od.Order.OrderDate >= period.StartDate
+                    && od.Order.OrderDate < period.EndDate
+                    && od.Order.Status == Status.Success
+                    && od.ProductDetails != null
+                    && od.ProductDetails.Product != null)
+                .Select(od => new
                 {
-                    od.ProductDetails!.Product!.Product_Id,
-                    od.ProductDetails.Product.Product_Name,
-                    od.ProductDetails.Product.ImageUrl,
-                    BrandName = od.ProductDetails.Product.Brand != null ? od.ProductDetails.Product.Brand.Brand_Name : "",
-                    CategoryName = od.ProductDetails.Product.Category != null ? od.ProductDetails.Product.Category.Category_Name : ""
+                    ProductId = od.ProductDetails!.Product!.Product_Id,
+                    ProductName = od.ProductDetails.Product.Product_Name ?? "",
+                    ImageUrl = od.ProductDetails.Product.ImageUrl ?? "",
+                    BrandName = od.ProductDetails.Product.Brand != null
+                        ? od.ProductDetails.Product.Brand.Brand_Name ?? ""
+                        : "",
+                    CategoryName = od.ProductDetails.Product.Category != null
+                        ? od.ProductDetails.Product.Category.Category_Name ?? ""
+                        : "",
+                    od.Quantity,
+                    od.Price
+                })
+                .ToListAsync();
+
+            var topProducts = productSales
+                .GroupBy(item => new
+                {
+                    item.ProductId,
+                    item.ProductName,
+                    item.ImageUrl,
+                    item.BrandName,
+                    item.CategoryName
                 })
                 .Select(group => new TopProductReportDto
                 {
-                    ProductId = group.Key.Product_Id,
-                    ProductName = group.Key.Product_Name,
+                    ProductId = group.Key.ProductId,
+                    ProductName = group.Key.ProductName,
                     BrandName = group.Key.BrandName,
                     CategoryName = group.Key.CategoryName,
                     ImageUrl = group.Key.ImageUrl,
-                    QuantitySold = group.Sum(od => od.Quantity),
-                    Revenue = group.Sum(od => od.Price * od.Quantity)
+                    QuantitySold = group.Sum(item => item.Quantity),
+                    Revenue = group.Sum(item => item.Price * item.Quantity)
                 })
                 .OrderByDescending(item => item.QuantitySold)
                 .ThenByDescending(item => item.Revenue)
                 .Take(5)
-                .ToListAsync();
+                .ToList();
 
-            var recentOrders = monthlyOrders
+            var recentOrders = periodOrders
                 .OrderByDescending(o => o.OrderDate)
                 .Take(6)
                 .Select(o => new RecentOrderReportDto
@@ -121,17 +107,18 @@ namespace BEShoe.Services
 
             return new DashboardReportResponseDto
             {
-                Month = targetMonth,
-                Year = targetYear,
+                Month = period.StartDate.Month,
+                Quarter = period.Quarter,
+                Year = period.Year,
                 TotalRevenue = totalRevenue,
-                TotalOrders = monthlyOrders.Count,
+                TotalOrders = periodOrders.Count,
                 SuccessOrders = successOrderCount,
-                PendingOrders = monthlyOrders.Count(o => o.Status == Status.Pending || o.Status == Status.InProgress),
-                ShippingOrders = monthlyOrders.Count(o => o.Status == Status.Shipping),
-                CanceledOrders = monthlyOrders.Count(o => o.Status == Status.Canceled || o.Status == Status.Failed),
+                PendingOrders = periodOrders.Count(o => o.Status == Status.Pending || o.Status == Status.InProgress),
+                ShippingOrders = periodOrders.Count(o => o.Status == Status.Shipping),
+                CanceledOrders = periodOrders.Count(o => o.Status == Status.Canceled || o.Status == Status.Failed),
                 TotalProductsSold = topProducts.Sum(p => p.QuantitySold),
                 AverageOrderValue = successOrderCount > 0 ? totalRevenue / successOrderCount : 0,
-                DailyRevenue = dailyRevenue,
+                DailyRevenue = revenuePoints,
                 StatusCounts = statusCounts,
                 TopProducts = topProducts,
                 RecentOrders = recentOrders
@@ -140,15 +127,12 @@ namespace BEShoe.Services
 
         public async Task<ExportFileResponseDto> GenerateRevenueReportAsync(RevenueReportRequestDto request)
         {
-            // 1. Xử lý logic DTO (Lấy tháng/năm từ Request, nếu không có thì lấy hiện tại)
-            int targetMonth = request.Month ?? DateTime.Now.Month;
-            int targetYear = request.Year ?? DateTime.Now.Year;
+            var period = ResolvePeriod(request);
 
-            // 2. Truy vấn dữ liệu từ bảng Order (Chỉ lấy các đơn hàng Success)
             var orders = await _context.Orders
-                .Where(o => o.OrderDate.Month == targetMonth
-                         && o.OrderDate.Year == targetYear
-                         && o.Status == Status.Success) // Truy vấn theo Enum Status
+                .Where(o => o.OrderDate >= period.StartDate
+                         && o.OrderDate < period.EndDate
+                         && o.Status == Status.Success)
                 .OrderBy(o => o.OrderDate)
                 .ToListAsync();
 
@@ -156,7 +140,10 @@ namespace BEShoe.Services
             using var workbook = new XLWorkbook();
 
             // Tạo một Sheet mới
-            var worksheet = workbook.Worksheets.Add($"DoanhThu_T{targetMonth}_{targetYear}");
+            var periodCode = period.Quarter.HasValue
+                ? $"Q{period.Quarter}_{period.Year}"
+                : $"T{period.StartDate.Month}_{period.Year}";
+            var worksheet = workbook.Worksheets.Add($"DoanhThu_{periodCode}");
 
             // --- TẠO TIÊU ĐỀ CỘT (HEADERS) ---
             worksheet.Cell(1, 1).Value = "Mã Đơn Hàng";
@@ -215,9 +202,92 @@ namespace BEShoe.Services
             {
                 FileContent = stream.ToArray(), // Chuyển stream thành mảng byte
                 ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                FileName = $"BaoCaoDoanhThu_{targetMonth}_{targetYear}_{DateTime.Now:yyyyMMddHHmmss}.xlsx"
+                FileName = $"BaoCaoDoanhThu_{periodCode}_{DateTime.Now:yyyyMMddHHmmss}.xlsx"
             };
         }
+
+        private static ReportPeriod ResolvePeriod(RevenueReportRequestDto request)
+        {
+            var targetYear = request.Year ?? DateTime.Now.Year;
+
+            if (request.Quarter.HasValue)
+            {
+                var firstMonth = (request.Quarter.Value - 1) * 3 + 1;
+                var startDate = new DateTime(targetYear, firstMonth, 1);
+                return new ReportPeriod(startDate, startDate.AddMonths(3), targetYear, request.Quarter);
+            }
+
+            var targetMonth = request.Month ?? DateTime.Now.Month;
+            var monthStart = new DateTime(targetYear, targetMonth, 1);
+            return new ReportPeriod(monthStart, monthStart.AddMonths(1), targetYear, null);
+        }
+
+        private static List<RevenuePointDto> BuildRevenuePoints(
+            IReadOnlyCollection<BEShoe.Models.Order> successOrders,
+            ReportPeriod period)
+        {
+            if (period.Quarter.HasValue)
+            {
+                var monthlyGroups = successOrders
+                    .GroupBy(order => new DateTime(order.OrderDate.Year, order.OrderDate.Month, 1))
+                    .ToDictionary(
+                        group => group.Key,
+                        group => new
+                        {
+                            Revenue = group.Sum(order => order.Totalprice),
+                            OrderCount = group.Count()
+                        });
+
+                return Enumerable.Range(0, 3)
+                    .Select(offset =>
+                    {
+                        var month = period.StartDate.AddMonths(offset);
+                        monthlyGroups.TryGetValue(month, out var value);
+
+                        return new RevenuePointDto
+                        {
+                            Date = month,
+                            Label = $"T{month.Month}",
+                            Revenue = value?.Revenue ?? 0,
+                            OrderCount = value?.OrderCount ?? 0
+                        };
+                    })
+                    .ToList();
+            }
+
+            var dailyGroups = successOrders
+                .GroupBy(order => order.OrderDate.Date)
+                .ToDictionary(
+                    group => group.Key,
+                    group => new
+                    {
+                        Revenue = group.Sum(order => order.Totalprice),
+                        OrderCount = group.Count()
+                    });
+
+            var daysInMonth = DateTime.DaysInMonth(period.Year, period.StartDate.Month);
+            return Enumerable.Range(1, daysInMonth)
+                .Select(day =>
+                {
+                    var date = new DateTime(period.Year, period.StartDate.Month, day);
+                    dailyGroups.TryGetValue(date, out var value);
+
+                    return new RevenuePointDto
+                    {
+                        Date = date,
+                        Label = day.ToString("00"),
+                        Revenue = value?.Revenue ?? 0,
+                        OrderCount = value?.OrderCount ?? 0
+                    };
+                })
+                .ToList();
+        }
+
+        private sealed record ReportPeriod(
+            DateTime StartDate,
+            DateTime EndDate,
+            int Year,
+            int? Quarter);
 
         private static string GetStatusLabel(Status status)
         {

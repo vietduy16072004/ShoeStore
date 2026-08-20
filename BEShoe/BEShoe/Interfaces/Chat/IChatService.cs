@@ -1,6 +1,6 @@
 using BEShoe.DTO;
 
-namespace BEShoe.Interfaces
+namespace BEShoe.Interfaces.Chat
 {
     public interface IChatService
     {

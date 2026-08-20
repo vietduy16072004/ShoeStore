@@ -28,6 +28,7 @@ const normalizeSession = (session) => ({
   startedAt: valueOf(session, 'startedAt', 'StartedAt'),
   lastMessageAt: valueOf(session, 'lastMessageAt', 'LastMessageAt'),
   isBotActive: Boolean(valueOf(session, 'isBotActive', 'IsBotActive')),
+  isAdminHandling: Boolean(valueOf(session, 'isAdminHandling', 'IsAdminHandling')),
   isActive: valueOf(session, 'isActive', 'IsActive') !== false,
   closedAt: valueOf(session, 'closedAt', 'ClosedAt'),
 });
@@ -202,6 +203,16 @@ const ChatPage = () => {
       await startConnection(connection);
       await connection.invoke('JoinSession', selectedSessionId);
       await connection.invoke('SendMessage', selectedSessionId, 'Admin', content);
+      setSessions((current) => current.map((session) => (
+        String(session.sessionId) === String(selectedSessionId)
+          ? {
+              ...session,
+              isBotActive: false,
+              isAdminHandling: true,
+              lastMessageAt: new Date().toISOString(),
+            }
+          : session
+      )));
       await loadSessions();
     } catch (error) {
       setDraft(content);
@@ -272,12 +283,18 @@ const ChatPage = () => {
                     <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-black ${
                       !session.isActive
                         ? 'bg-slate-100 text-slate-500'
-                        : session.isBotActive
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
+                        : session.isAdminHandling
+                          ? 'bg-indigo-50 text-indigo-700'
+                          : session.isBotActive
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
                     }`}
                     >
-                      {!session.isActive ? 'Đã đóng' : session.isBotActive ? 'AI đang chat' : 'Cần admin'}
+                      {!session.isActive
+                        ? 'Đã đóng'
+                        : session.isAdminHandling
+                          ? 'Admin đang hỗ trợ'
+                          : session.isBotActive ? 'AI đang chat' : 'Cần admin'}
                     </span>
                   </div>
                   <p className="mt-3 text-xs font-semibold text-slate-500">Cập nhật: {formatDateTime(session.lastMessageAt)}</p>
@@ -302,16 +319,20 @@ const ChatPage = () => {
                   <span className={`w-fit whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-black ${
                     !selectedSession.isActive
                       ? 'bg-slate-100 text-slate-500'
-                      : selectedSession.isBotActive
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                      : selectedSession.isAdminHandling
+                        ? 'bg-indigo-50 text-indigo-700'
+                        : selectedSession.isBotActive
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
                   }`}
                   >
                     {!selectedSession.isActive
                       ? `Phiên đã đóng${selectedSession.closedAt ? ` lúc ${formatDateTime(selectedSession.closedAt)}` : ''}`
-                      : selectedSession.isBotActive
-                        ? 'Bot vẫn đang hỗ trợ'
-                        : 'Đã chuyển sang nhân viên'}
+                      : selectedSession.isAdminHandling
+                        ? 'Admin đang hỗ trợ'
+                        : selectedSession.isBotActive
+                          ? 'Bot vẫn đang hỗ trợ'
+                          : 'Đang chờ nhân viên'}
                   </span>
                 </div>
               </header>

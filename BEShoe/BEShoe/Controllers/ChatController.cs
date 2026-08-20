@@ -1,12 +1,11 @@
 ﻿using BEShoe.DTO;
-using BEShoe.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 
-using BEShoe.Interfaces;
+using BEShoe.Interfaces.Chat;
 using BEShoe.Attributes;
 
 namespace BEShoe.Controllers

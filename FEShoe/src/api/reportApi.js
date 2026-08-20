@@ -43,7 +43,7 @@ export const exportRevenueReport = async (params) => {
   const asciiFileName = disposition.match(/filename="?([^"]+)"?/i)?.[1];
   const fileName = utf8FileName
     ? decodeURIComponent(utf8FileName)
-    : asciiFileName || `BaoCaoDoanhThu_${params?.month || ''}_${params?.year || ''}.xlsx`;
+    : asciiFileName || `BaoCaoDoanhThu_${params?.quarter ? `Q${params.quarter}` : `T${params?.month || ''}`}_${params?.year || ''}.xlsx`;
 
   return { blob, fileName };
 };

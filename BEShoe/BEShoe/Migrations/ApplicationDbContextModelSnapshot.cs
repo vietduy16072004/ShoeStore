@@ -308,6 +308,11 @@ namespace BEShoe.Migrations
                     b.Property<int>("ProvinceId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ReturnWindowDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(5);
+
                     b.Property<decimal>("ShippingFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -355,6 +360,8 @@ namespace BEShoe.Migrations
                     b.HasIndex("Voucher_Id");
 
                     b.ToTable("Orders");
+
+                    b.HasCheckConstraint("CK_Order_ReturnWindowDays", "[ReturnWindowDays] >= 1 AND [ReturnWindowDays] <= 365");
 
                     b.HasCheckConstraint("CK_Order_WarrantyMonths", "[WarrantyMonths] >= 1 AND [WarrantyMonths] <= 12");
                 });
@@ -552,6 +559,37 @@ namespace BEShoe.Migrations
                     b.HasIndex("ProductDetail_Id");
 
                     b.ToTable("ProductImages");
+                });
+
+            modelBuilder.Entity("BEShoe.Models.ReturnPolicy", b =>
+                {
+                    b.Property<int>("ReturnPolicy_Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReturnPolicy_Id"), 1L, 1);
+
+                    b.Property<int>("ReturnWindowDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(5);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ReturnPolicy_Id");
+
+                    b.ToTable("ReturnPolicies");
+
+                    b.HasCheckConstraint("CK_ReturnPolicy_ReturnWindowDays", "[ReturnWindowDays] >= 1 AND [ReturnWindowDays] <= 365");
+
+                    b.HasData(
+                        new
+                        {
+                            ReturnPolicy_Id = 1,
+                            ReturnWindowDays = 5,
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        });
                 });
 
             modelBuilder.Entity("BEShoe.Models.ReturnRequest", b =>
@@ -999,6 +1037,11 @@ namespace BEShoe.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("TransactionDate")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
+
                     b.Property<string>("TransactionNo")
                         .HasColumnType("nvarchar(450)");
 
@@ -1031,6 +1074,81 @@ namespace BEShoe.Migrations
                     b.HasIndex("Voucher_Id");
 
                     b.ToTable("VnpayCheckoutSessions");
+                });
+
+            modelBuilder.Entity("BEShoe.Models.VnpayRefundTransaction", b =>
+                {
+                    b.Property<long>("VnpayRefundTransaction_Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("VnpayRefundTransaction_Id"), 1L, 1);
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(245)
+                        .HasColumnType("nvarchar(245)");
+
+                    b.Property<string>("MerchantTransactionReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("Order_Id")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponseCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("ResponseMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransactionStatus")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("VnpayPaymentTransactionNo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("VnpayRefundTransactionNo")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.HasKey("VnpayRefundTransaction_Id");
+
+                    b.HasIndex("Order_Id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.ToTable("VnpayRefundTransactions");
                 });
 
             modelBuilder.Entity("BEShoe.Models.Voucher", b =>
@@ -1636,6 +1754,17 @@ namespace BEShoe.Migrations
                     b.Navigation("Voucher");
                 });
 
+            modelBuilder.Entity("BEShoe.Models.VnpayRefundTransaction", b =>
+                {
+                    b.HasOne("BEShoe.Models.Order", "Order")
+                        .WithMany("VnpayRefundTransactions")
+                        .HasForeignKey("Order_Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("BEShoe.Models.VoucherUsage", b =>
                 {
                     b.HasOne("BEShoe.Models.Order", "Order")
@@ -1745,6 +1874,8 @@ namespace BEShoe.Migrations
                     b.Navigation("ReturnRequests");
 
                     b.Navigation("Shipment");
+
+                    b.Navigation("VnpayRefundTransactions");
 
                     b.Navigation("VoucherUsage");
 
