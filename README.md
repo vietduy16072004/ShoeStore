@@ -28,8 +28,11 @@ source code/
 |       |-- BEShoe.UnitTests/          Isolated business-rule tests
 |       |-- BEShoe.IntegrationTests/   EF Core and service integration tests
 |       `-- README.md                  Test strategy and execution guide
-|-- FEShoe/                  React and Vite frontend
+|-- FEShoe/                  React/Vite frontend and Vitest suite
+|   `-- src/tests/           Feature-oriented frontend tests
 |-- Images/                  Project screenshots used by this documentation
+|-- AUTOMATED_TESTS.md       Full-system test matrix and execution guide
+|-- run-tests.ps1            One-command backend/frontend verification
 |-- .gitignore               Repository-wide generated-file and secret rules
 `-- README.md                Project overview and setup entry point
 ```
@@ -39,6 +42,8 @@ Detailed documentation:
 - [Backend architecture and API guide](./BEShoe/README.md)
 - [Backend automated testing guide](./BEShoe/Tests/README.md)
 - [Frontend architecture and UI guide](./FEShoe/README.md)
+- [Frontend automated testing guide](./FEShoe/src/tests/README.md)
+- [Full automated testing matrix](./AUTOMATED_TESTS.md)
 - [Screenshot gallery](./Images/README.md)
 
 ## Technology Stack
@@ -190,11 +195,13 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-### 5. Run backend tests
+### 5. Run all automated checks
 
 ```powershell
-dotnet test .\BEShoe\BEShoe.sln
+.\run-tests.ps1
 ```
+
+This command runs 168 backend tests, 31 frontend tests (199 automated test cases in total), and the frontend production build. The verified backend baseline consists of 59 unit tests and 109 relational integration tests. See [the automated testing guide](./AUTOMATED_TESTS.md) for the feature matrix, focused test commands, isolation rules, and external-provider acceptance boundaries.
 
 ## Security and Repository Hygiene
 

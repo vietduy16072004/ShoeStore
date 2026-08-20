@@ -82,6 +82,8 @@ public class CheckoutServiceTests
         await using var database = await SqliteTestDatabase.CreateAsync();
         var user = await TestDataFactory.CreateUserAsync(database);
         var catalog = await TestDataFactory.CreateCatalogAsync(database, stock: 5);
+        var returnPolicy = await database.Context.ReturnPolicies.SingleAsync();
+        returnPolicy.ReturnWindowDays = 12;
         database.Context.CartItems.Add(new CartItem
         {
             User_Id = user.User_Id,
@@ -115,6 +117,7 @@ public class CheckoutServiceTests
         order.PhoneNumber.Should().Be(request.PhoneNumber);
         order.Email.Should().Be(request.Email);
         order.Address.Should().Be(request.Address);
+        order.ReturnWindowDays.Should().Be(12);
 
         var orderDetails = await database.Context.OrderDetails
             .AsNoTracking()
@@ -147,6 +150,7 @@ public class CheckoutServiceTests
         email.PaymentStatus.Should().Be("Chưa thanh toán");
         email.ShippingFee.Should().Be(30_000m);
         email.TotalPrice.Should().Be(1_830_000m);
+        email.ReturnWindowDays.Should().Be(12);
         email.Items.Should().ContainSingle();
         email.Items.Single().ProductName.Should().Be(catalog.Product.Product_Name);
         email.Items.Single().SizeName.Should().Be(catalog.Size.Size_Name);
@@ -232,6 +236,7 @@ public class CheckoutServiceTests
         {
             User_Id = user.User_Id,
             PaymentId = 8123,
+            TransactionDate = "20260819110000",
             CheckoutMode = "cart",
             Fullname = user.Fullname,
             PhoneNumber = "0900000000",
@@ -286,6 +291,8 @@ public class CheckoutServiceTests
         await using var database = await SqliteTestDatabase.CreateAsync();
         var user = await TestDataFactory.CreateUserAsync(database);
         var catalog = await TestDataFactory.CreateCatalogAsync(database, stock: 5);
+        var returnPolicy = await database.Context.ReturnPolicies.SingleAsync();
+        returnPolicy.ReturnWindowDays = 9;
         database.Context.CartItems.Add(new CartItem
         {
             User_Id = user.User_Id,
@@ -299,6 +306,7 @@ public class CheckoutServiceTests
         {
             User_Id = user.User_Id,
             PaymentId = 8124,
+            TransactionDate = "20260819110000",
             CheckoutMode = "cart",
             Fullname = user.Fullname,
             PhoneNumber = "0900000000",
@@ -335,6 +343,7 @@ public class CheckoutServiceTests
         var paidOrder = await database.Context.Orders.AsNoTracking().SingleAsync();
         paidOrder.Status.Should().Be(Status.InProgress);
         paidOrder.VnpayTxnRef.Should().Be("9001");
+        paidOrder.ReturnWindowDays.Should().Be(9);
         (await database.Context.OrderDetails.AsNoTracking().CountAsync()).Should().Be(1);
         (await database.Context.CartItems.AsNoTracking().CountAsync()).Should().Be(0);
 
@@ -353,6 +362,7 @@ public class CheckoutServiceTests
         email!.OrderId.Should().Be(paidOrder.Order_Id);
         email.PaymentMethod.Should().Be("VNPay");
         email.PaymentStatus.Should().Be("Đã thanh toán");
+        email.ReturnWindowDays.Should().Be(9);
         email.Items.Should().ContainSingle();
         email.Items.Single().Quantity.Should().Be(2);
     }
