@@ -9,11 +9,23 @@ describe('Buy Now checkout storage', () => {
   });
 
   it.each([
+    [{}],
+    [{ productDetailId: 'invalid', quantity: 1 }],
+    [{ productDetailId: 1, quantity: 1.5 }],
+    [{ productDetailId: true, quantity: 2 }],
+    [{ productDetailId: 1, quantity: [1] }],
     [{ productDetailId: 0, quantity: 1 }],
     [{ productDetailId: 1, quantity: 0 }],
   ])('rejects an invalid checkout item', (item) => {
     saveBuyNowItem(item);
     expect(getBuyNowItem()).toBeNull();
+    expect(sessionStorage.getItem('beshoe_buy_now_item')).toBeNull();
+  });
+
+  it('keeps positive integer strings from existing sessions', () => {
+    const item = { productDetailId: '9', quantity: '2' };
+    saveBuyNowItem(item);
+    expect(getBuyNowItem()).toEqual(item);
   });
 
   it('removes corrupted JSON and supports explicit clearing', () => {
